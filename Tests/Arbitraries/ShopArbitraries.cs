@@ -16,10 +16,17 @@ namespace Shopping_Cart_System.Tests.Arbitraries
         private static Gen<string> NonEmptyAlphaString()
         {
             var ids = Gen.Choose(1, 8).Select(n => $"P{n}");
-            var names = Gen.Elements("Apple", "Milk", "Coffe", "Cheese", "Tea", "Butter", "Rice", "Bread");
+            var names = Gen.Elements("Apple", "Milk", "Coffee", "Cheese", "Tea", "Butter", "Rice", "Bread");
 
             return Gen.OneOf(ids, names);
         }
+
+        public static Gen<int> NonPositiveQuantityGen() =>
+        Gen.Frequency(
+            (4, Gen.Constant(0)),
+            (3, Gen.Elements(-1, -2, -5, -10)),
+            (3, Gen.Choose(-100, -1))
+        );
 
         // Product: Id і Name — непорожні, Price >= 0 (decimal), напр. Gen.Choose(0, 100_000).Select(c => c / 100m).
         public static Arbitrary<Product> Product()
@@ -42,23 +49,22 @@ namespace Shopping_Cart_System.Tests.Arbitraries
         }
 
         // Кількість для конструктора CartItem, Add та Increase: завжди >= 1.
-        public static Arbitrary<int> Quantity()
-        {
-            var gen = Gen.Frequency(
-                (2, Gen.Constant(1)),
-                (2, Gen.Elements(2, 5, 10, 25)),
-                (6, Gen.Choose(1, 100))
-            );
+        public static Gen<int> Quantity() =>
 
-            return gen.ToArbitrary();
-        }
+            Gen.Frequency(
+               (2, Gen.Constant(1)),
+               (2, Gen.Elements(2, 5, 10, 25)),
+               (6, Gen.Choose(1, 100))
+           );
+
+
 
         // CartItem = Product + кількість (як VehicleGen будується з FuelTankGen):
         // використайте Product().Generator і Quantity().Generator.
         public static Arbitrary<CartItem> CartItem()
         {
             var productGen = Product().Generator;
-            var quantityGen = Quantity().Generator;
+            var quantityGen = Quantity();
 
             var gen =
             from product in productGen
